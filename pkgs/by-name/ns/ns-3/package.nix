@@ -6,15 +6,18 @@
   sqlite,
 
   boost,
+  eigen,
   gtk3-x11,
   root,
   glib,
+  pcre2,
   gsl,
 
   cmake,
   pkg-config,
 
   libpcap,
+  libsysprof-capture,
 
   jansson,
 
@@ -41,7 +44,6 @@
 
   # generates python bindings
   pythonSupport ? true,
-  ncurses ? null,
 
   lib,
 }:
@@ -79,11 +81,9 @@ stdenv.mkDerivation (finalAttrs: {
 
   outputs = [ "out" ];
 
-  # ncurses is a hidden dependency of waf when checking python
   buildInputs =
     lib.optionals pythonSupport [
       castxml
-      ncurses
     ]
     ++ lib.optionals enableDoxygen [
       doxygen
@@ -102,10 +102,13 @@ stdenv.mkDerivation (finalAttrs: {
       sqlite.dev
       gsl
       boost
+      eigen
       root # provides cppyy
       glib.out
       glib.dev
+      pcre2
       libpcap
+      libsysprof-capture
       gtk3-x11.dev
       harfbuzz
       freetype
