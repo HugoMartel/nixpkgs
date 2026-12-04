@@ -6,9 +6,12 @@
   sqlite,
 
   boost,
+  eigen,
   gtk3-x11,
   root,
   glib,
+  pcre2,
+  libsysprof-capture,
   gsl,
 
   cmake,
@@ -43,6 +46,9 @@
   pythonSupport ? true,
   ncurses ? null,
 
+  # generates a monolib including all shared libs alongside them
+  asMonolib ? false,
+
   lib,
 }:
 
@@ -71,13 +77,17 @@ stdenv.mkDerivation (finalAttrs: {
     hash = "sha256-Av5Ret1v4RLafvYvUtCEh4Xb1ZwU3CgNOcDlRJrJsn8=";
   };
 
+  patches = [ ./fix-unused-var.patch ];
+
+  outputs = [ "out" ];
+
   nativeBuildInputs = [
     cmake
     pkg-config
+  ]
+  ++ lib.optionals pythonSupport [
     pythonEnv
   ];
-
-  outputs = [ "out" ];
 
   # ncurses is a hidden dependency of waf when checking python
   buildInputs =
@@ -102,9 +112,12 @@ stdenv.mkDerivation (finalAttrs: {
       sqlite.dev
       gsl
       boost
+      eigen
       root # provides cppyy
       glib.out
       glib.dev
+      libsysprof-capture
+      pcre2.dev
       libpcap
       gtk3-x11.dev
       harfbuzz
@@ -134,22 +147,26 @@ stdenv.mkDerivation (finalAttrs: {
   env.CXXFLAGS = "-D_GLIBCXX_PERMIT_BACKWARD_HASH";
 
   # Make generated python bindings discoverable in customized python environment
-  passthru = {
-    pythonModule = python3;
+  # e.g. use `ns-3.pythonModule` inside a `python3.withPackages`
+  passthru = lib.optionalAttrs pythonSupport {
+    pythonModule = pythonEnv;
   };
 
   cmakeFlags = [
+    "-DNS3_ASSERT=ON"
+    "-DNS3_DES_METRICS=ON"
+    "-DNS3_EXAMPLES=OFF"
+    "-DNS3_LOG=ON"
+    "-DGTK3_GLIBCONFIG_INCLUDE_DIR=${glib.out}/lib/glib-2.0/include"
+    "-DNS3_GTK3=ON"
+  ]
+  ++ lib.optionals asMonolib "-DNS3_MONOLIB=ON"
+  ++ lib.optional pythonSupport [
     "-DPython3_LIBRARY_DIRS=${pythonEnv}/lib"
     "-DPython3_INCLUDE_DIRS=${pythonEnv}/include"
     "-DPython3_EXECUTABLE=${pythonEnv}/bin/python"
-    "-DNS3_WARNINGS_AS_ERRORS=OFF"
-    "-DNS3_PYTHON_BINDINGS=ON"
-    "-DNS3_DES_METRICS=ON"
     "-DNS3_BINDINGS_INSTALL_DIR=${pythonEnv.sitePackages}"
-    "-DNS3_LOG=ON"
-    "-DNS3_ASSERT=ON"
-    "-DNS3_GTK3=ON"
-    "-DGTK3_GLIBCONFIG_INCLUDE_DIR=${glib.out}/lib/glib-2.0/include"
+    "-DNS3_PYTHON_BINDINGS=ON"
   ]
   ++ lib.optional finalAttrs.finalPackage.doCheck "-DNS3_TESTS=ON";
 

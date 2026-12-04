@@ -1,0 +1,15 @@
+diff --git a/src/internet/model/ipv4-l3-protocol.cc b/src/internet/model/ipv4-l3-protocol.cc
+index e00c4354e..cf79fa63a 100644
+--- a/src/internet/model/ipv4-l3-protocol.cc
++++ b/src/internet/model/ipv4-l3-protocol.cc
+@@ -778,9 +778,8 @@ Ipv4L3Protocol::Send(Ptr<Packet> packet,
+     if (destination.IsBroadcast() || destination.IsLocalMulticast())
+     {
+         NS_LOG_LOGIC("Ipv4L3Protocol::Send case 2:  limited broadcast - no route");
+-        uint32_t ifaceIndex = 0;
+         for (auto ifaceIter = m_interfaces.begin(); ifaceIter != m_interfaces.end();
+-             ifaceIter++, ifaceIndex++)
++             ifaceIter++)
+         {
+             Ptr<Ipv4Interface> outInterface = *ifaceIter;
+             // ANY source matches any interface
