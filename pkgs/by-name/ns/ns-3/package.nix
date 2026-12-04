@@ -160,7 +160,10 @@ stdenv.mkDerivation (finalAttrs: {
 
   meta = {
     homepage = "http://www.nsnam.org";
-    license = lib.licenses.gpl3;
+    # The repo contains multiple licences but the code is mainly licensed under
+    # the GPLv2-only license
+    # https://github.com/nsnam/ns-3-dev-git/tree/3e18906af20532e2e0433c3522b3d7977aee9d2d/LICENSES
+    license = lib.licenses.gpl2Only;
     description = "Discrete time event network simulator";
     platforms = with lib.platforms; unix;
     maintainers = with lib.maintainers; [
