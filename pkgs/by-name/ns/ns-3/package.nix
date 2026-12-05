@@ -73,13 +73,14 @@ stdenv.mkDerivation (finalAttrs: {
     hash = "sha256-jYUWhpPxGnOjN11IiSzkCW2bqA7YxbgLYaX3NUW2vHI=";
   };
 
+  outputs = [ "out" ];
+
   nativeBuildInputs = [
     cmake
     pkg-config
-    pythonEnv
   ];
 
-  outputs = [ "out" ];
+  propagatedNativeBuildInputs = [ pythonEnv ];
 
   buildInputs =
     lib.optionals pythonSupport [
@@ -98,7 +99,6 @@ stdenv.mkDerivation (finalAttrs: {
     ]
     ++ [
       libxml2
-      pythonEnv
       sqlite.dev
       gsl
       boost
@@ -106,7 +106,7 @@ stdenv.mkDerivation (finalAttrs: {
       root # provides cppyy
       glib.out
       glib.dev
-      pcre2
+      pcre2 # required by glib-2.0
       libpcap
       libsysprof-capture
       gtk3-x11.dev
@@ -114,8 +114,6 @@ stdenv.mkDerivation (finalAttrs: {
       freetype
       jansson
     ];
-
-  propagatedBuildInputs = [ pythonEnv ];
 
   preConfigure = ''
      substituteInPlace src/tap-bridge/CMakeLists.txt \
@@ -137,21 +135,23 @@ stdenv.mkDerivation (finalAttrs: {
   env.CXXFLAGS = "-D_GLIBCXX_PERMIT_BACKWARD_HASH";
 
   # Make generated python bindings discoverable in customized python environment
-  passthru = {
-    pythonModule = python3;
+  passthru = lib.optionalAttrs pythonSupport {
+    pythonModule = pythonEnv;
   };
 
   cmakeFlags = [
-    "-DPython3_LIBRARY_DIRS=${pythonEnv}/lib"
-    "-DPython3_INCLUDE_DIRS=${pythonEnv}/include"
-    "-DPython3_EXECUTABLE=${pythonEnv}/bin/python"
-    "-DNS3_PYTHON_BINDINGS=ON"
     "-DNS3_DES_METRICS=ON"
-    "-DNS3_BINDINGS_INSTALL_DIR=${pythonEnv.sitePackages}"
     "-DNS3_LOG=ON"
     "-DNS3_ASSERT=ON"
     "-DNS3_GTK3=ON"
     "-DGTK3_GLIBCONFIG_INCLUDE_DIR=${glib.out}/lib/glib-2.0/include"
+  ]
+  ++ lib.optional pythonSupport [
+    "-DPython3_LIBRARY_DIRS=${pythonEnv}/lib"
+    "-DPython3_INCLUDE_DIRS=${pythonEnv}/include"
+    "-DPython3_EXECUTABLE=${pythonEnv}/bin/python"
+    "-DNS3_PYTHON_BINDINGS=ON"
+    "-DNS3_BINDINGS_INSTALL_DIR=${pythonEnv.sitePackages}"
   ]
   ++ lib.optional finalAttrs.finalPackage.doCheck "-DNS3_TESTS=ON";
 
